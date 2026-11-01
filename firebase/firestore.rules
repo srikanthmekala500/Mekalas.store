@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false; // Create admin UID documents manually in Firebase Console.
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      // Customers can submit orders; only signed-in admins can read/update them.
+      allow create: if
+        request.resource.data.keys().hasAll([
+          'customerName','mobile','address','items','total','status','createdAt'
+        ]) &&
+        request.resource.data.customerName is string &&
+        request.resource.data.customerName.size() > 0 &&
+        request.resource.data.customerName.size() <= 100 &&
+        request.resource.data.mobile is string &&
+        request.resource.data.mobile.size() >= 10 &&
+        request.resource.data.mobile.size() <= 16 &&
+        request.resource.data.address is string &&
+        request.resource.data.address.size() > 0 &&
+        request.resource.data.address.size() <= 500 &&
+        request.resource.data.items is list &&
+        request.resource.data.items.size() > 0 &&
+        request.resource.data.items.size() <= 30 &&
+        request.resource.data.total is number &&
+        request.resource.data.total >= 0 &&
+        request.resource.data.status == 'Pending';
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
