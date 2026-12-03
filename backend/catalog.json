@@ -1,0 +1,52 @@
+[
+  {
+    "id": "goat-curry-cut",
+    "name": "Tender Goat Curry Cut",
+    "category": "Goat",
+    "weight": "500 g",
+    "price": 549,
+    "originalPrice": 620,
+    "badge": "BUTCHER'S PICK",
+    "image": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=700&q=80",
+    "description": "A classic bone-in goat cut, prepared for slow-simmered curries and family meals."
+  },
+  {
+    "id": "lamb-rib-chops",
+    "name": "Sheep Rib Chops",
+    "category": "Sheep",
+    "weight": "500 g",
+    "price": 780,
+    "originalPrice": 860,
+    "image": "https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=700&q=80",
+    "description": "Tender sheep rib chops, trimmed and ready for the grill, pan, or oven."
+  },
+  {
+    "id": "goat-boneless",
+    "name": "Boneless Goat Pieces",
+    "category": "Goat",
+    "weight": "500 g",
+    "price": 640,
+    "originalPrice": 720,
+    "badge": "EASY TO COOK",
+    "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=80",
+    "description": "Convenient boneless goat pieces for kebabs, biryani, and quick weekday cooking."
+  },
+  {
+    "id": "mutton-mince",
+    "name": "Fresh Mutton Mince",
+    "category": "Mutton",
+    "weight": "500 g",
+    "price": 590,
+    "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=80",
+    "description": "Freshly minced mutton, perfect for kofta, kebabs, and hearty sauces."
+  },
+  {
+    "id": "sheep-shoulder",
+    "name": "Slow-Cook Sheep Shoulder",
+    "category": "Sheep",
+    "weight": "1 kg",
+    "price": 1450,
+    "image": "https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=700&q=80",
+    "description": "A generous bone-in sheep shoulder cut for slow cooking and sharing."
+  }
+]
