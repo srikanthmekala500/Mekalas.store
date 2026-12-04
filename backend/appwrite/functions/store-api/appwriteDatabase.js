@@ -78,7 +78,7 @@ function buildSubtree(records, path) {
   return matching.length ? result : null;
 }
 
-function createAppwriteDatabase(tablesDB, databaseId, tableId) {
+function createAppwriteDatabase(tablesDB, databaseId, tableId, { onCommit, onCommitError } = {}) {
   async function listAll() {
     const documents = [];
     for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -165,6 +165,18 @@ function createAppwriteDatabase(tablesDB, databaseId, tableId) {
     } catch (error) {
       await tablesDB.updateTransaction(transaction.$id, false, true).catch(() => {});
       throw error;
+    }
+    if (onCommit) {
+      const pathsByRowId = new Map(beforeRecords.map((record) => [record.$id, record.path]));
+      const changedPaths = operations.map((operation) => (
+        operation.data?.path || pathsByRowId.get(operation.rowId)
+      )).filter(Boolean);
+      try {
+        await onCommit(changedPaths);
+      } catch (error) {
+        if (!onCommitError) throw error;
+        onCommitError(error, changedPaths);
+      }
     }
   }
 

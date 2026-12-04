@@ -232,12 +232,14 @@ function serializeOrder(id, order = {}) {
   };
 }
 
-function createStoreApi({ auth, database, messaging, uploadImage }) {
+function createStoreApi({ auth, database, messaging, uploadImage, collections, projectionError }) {
   const dbRoot = database.ref();
   const customerApi = createCustomerApi({
     auth,
     database,
     createNotification,
+    collections,
+    projectionError,
   });
 
   async function read(path) {
@@ -313,6 +315,15 @@ function createStoreApi({ auth, database, messaging, uploadImage }) {
       product.id,
       { ...product, status: product.status || "active" },
     ]));
+    if (collections) {
+      try {
+        (await collections.listProducts()).forEach((product) => {
+          if (!product.deleted && product.id) result.set(product.id, product);
+        });
+      } catch (error) {
+        projectionError?.(error, "products");
+      }
+    }
     for (const [id, product] of objectEntries(products)) {
       if (product.deleted !== true) result.set(id, { ...product, id });
     }
@@ -334,7 +345,20 @@ function createStoreApi({ auth, database, messaging, uploadImage }) {
   }
 
   async function getOrders(limit = 500) {
-    const orders = objectEntries(await read("orders")).map(([id, order]) => serializeOrder(id, order));
+    const ordersById = new Map();
+    if (collections) {
+      try {
+        (await collections.listOrders()).forEach((order) => {
+          if (order.id) ordersById.set(order.id, serializeOrder(order.id, order));
+        });
+      } catch (error) {
+        projectionError?.(error, "orders");
+      }
+    }
+    objectEntries(await read("orders")).forEach(([id, order]) => {
+      ordersById.set(id, serializeOrder(id, order));
+    });
+    const orders = [...ordersById.values()];
     return sortNewest(orders).slice(0, limit);
   }
 

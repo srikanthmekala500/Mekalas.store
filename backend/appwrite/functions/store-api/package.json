@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test *.test.js",
-    "lint": "node --check index.js && node --check adminApi.js && node --check appwriteDatabase.js && node --check customerApi.js"
+    "lint": "node --check index.js && node --check adminApi.js && node --check appwriteDatabase.js && node --check customerApi.js && node --check storeCollections.js"
   },
   "dependencies": {
     "node-appwrite": "^32.6.0",

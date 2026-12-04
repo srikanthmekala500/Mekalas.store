@@ -7,7 +7,7 @@ const filePath = fileIndex >= 0 ? process.argv[fileIndex + 1] : "";
 const endpoint = process.env.APPWRITE_ENDPOINT;
 const projectId = process.env.APPWRITE_PROJECT_ID;
 const apiKey = process.env.APPWRITE_API_KEY;
-const databaseId = process.env.APPWRITE_DATABASE_ID || "mekala_store";
+const databaseId = process.env.APPWRITE_DATABASE_ID || "mekala_store_db";
 const tableId = process.env.APPWRITE_STORE_TABLE_ID || "store_records";
 
 if (!filePath || !endpoint || !projectId || !apiKey) {

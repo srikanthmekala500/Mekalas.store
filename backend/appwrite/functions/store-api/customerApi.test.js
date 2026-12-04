@@ -54,7 +54,7 @@ function createDatabase(initialData = {}) {
   return { ref };
 }
 
-function createHarness() {
+function createHarness(collections) {
   const user = {
     uid: "customer-1",
     email: "customer@example.com",
@@ -84,6 +84,7 @@ function createHarness() {
     auth,
     database,
     createNotification: async () => {},
+    collections,
   });
   return { api };
 }
@@ -127,4 +128,28 @@ test("repeated checkout with the same idempotency key returns the existing order
   assert.equal(repeated.duplicate, true);
   assert.equal(repeated.order.id, first.order.id);
   assert.equal((await api.execute("listCustomerOrders", {}, "customer-token")).orders.length, 1);
+});
+
+test("collection-backed order reads still enforce customer ownership", async () => {
+  const projectedOrders = [
+    { id: "owned-order", uid: "customer-1", total: 250 },
+    { id: "other-order", uid: "customer-2", total: 500 },
+  ];
+  const { api } = createHarness({
+    async listOrders(uid) {
+      return projectedOrders.filter((order) => order.uid === uid);
+    },
+    async getOrder(id) {
+      return projectedOrders.find((order) => order.id === id) || null;
+    },
+  });
+
+  const listed = await api.execute("listCustomerOrders", {}, "customer-token");
+  assert.deepEqual(listed.orders.map((order) => order.id), ["owned-order"]);
+  const owned = await api.execute("getCustomerOrder", { orderId: "owned-order" }, "customer-token");
+  assert.equal(owned.order.total, 250);
+  await assert.rejects(
+    api.execute("getCustomerOrder", { orderId: "other-order" }, "customer-token"),
+    (error) => error.code === "not-found" && error.status === 404,
+  );
 });

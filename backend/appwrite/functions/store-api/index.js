@@ -1,6 +1,7 @@
 const {
   Account,
   Client,
+  Databases,
   TablesDB,
   Query,
   Storage,
@@ -9,6 +10,7 @@ const {
 const crypto = require("node:crypto");
 const webpush = require("web-push");
 const { createAppwriteDatabase } = require("./appwriteDatabase");
+const { createStoreCollections } = require("./storeCollections");
 const { createStoreApi } = require("./adminApi");
 
 function createServerClient() {
@@ -108,18 +110,37 @@ module.exports = async ({ req, log, error }) => {
 
     const { client, projectId } = createServerClient();
     const endpoint = process.env.APPWRITE_ENDPOINT;
-    const databaseId = process.env.APPWRITE_DATABASE_ID;
+    const databaseId = process.env.APPWRITE_DATABASE_ID || "mekala_store_db";
     const tableId = process.env.APPWRITE_STORE_TABLE_ID || "store_records";
-    if (!databaseId) throw new Error("APPWRITE_DATABASE_ID must be configured.");
 
+    const productsCollectionId = process.env.APPWRITE_PRODUCTS_COLLECTION_ID || "mekala_products";
+    const ordersCollectionId = process.env.APPWRITE_ORDERS_COLLECTION_ID || "mekala_orders";
+    const databases = new Databases(client);
     const tablesDB = new TablesDB(client);
     const users = new Users(client);
     const storage = new Storage(client);
     const bucketId = process.env.APPWRITE_STORAGE_BUCKET_ID || "catalog_images";
+    const collections = createStoreCollections({
+      databases,
+      databaseId,
+      productsCollectionId,
+      ordersCollectionId,
+    });
+    let database;
+    database = createAppwriteDatabase(tablesDB, databaseId, tableId, {
+      onCommit: (changedPaths) => collections.syncChanged(database, changedPaths),
+      onCommitError: (caught, paths) => {
+        error(`Store collection projection failed for ${paths.join(", ")}: ${caught?.message || "unknown error"}`);
+      },
+    });
     const api = createStoreApi({
       auth: createAuthAdapter({ endpoint, projectId, users }),
-      database: createAppwriteDatabase(tablesDB, databaseId, tableId),
+      database,
       messaging: createMessagingAdapter(),
+      collections,
+      projectionError: (caught, collection) => {
+        error(`Store ${collection} collection read failed; using the canonical store table: ${caught?.message || "unknown error"}`);
+      },
       uploadImage: async ({ fileName, contentType, base64 }) => {
         const bytes = Buffer.from(base64, "base64");
         const fileId = crypto.randomUUID().replace(/-/g, "").slice(0, 32);

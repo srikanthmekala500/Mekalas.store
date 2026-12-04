@@ -116,7 +116,7 @@ function canViewArchivedOrder(user, order) {
   return emailMatches || phoneMatches;
 }
 
-function createCustomerApi({ auth, database, createNotification }) {
+function createCustomerApi({ auth, database, createNotification, collections, projectionError }) {
   async function getUser(jwt) {
     if (!jwt) throw apiError("unauthenticated", "Sign in to continue.", 401);
     try {
@@ -128,9 +128,20 @@ function createCustomerApi({ auth, database, createNotification }) {
 
   async function getOrdersFor(uid) {
     const orders = await database.ref("orders").once("value");
-    return entries(orders.val())
+    const ordersById = new Map();
+    if (collections) {
+      try {
+        (await collections.listOrders(uid)).forEach((order) => {
+          if (order.id) ordersById.set(order.id, order);
+        });
+      } catch (error) {
+        projectionError?.(error, "orders");
+      }
+    }
+    entries(orders.val())
       .filter(([, order]) => order.uid === uid)
-      .map(([id, order]) => ({ id, ...order }));
+      .forEach(([id, order]) => ordersById.set(id, { id, ...order }));
+    return [...ordersById.values()];
   }
 
   async function getArchiveFor(user) {
@@ -380,6 +391,15 @@ function createCustomerApi({ auth, database, createNotification }) {
       const snapshot = await database.ref().once("value");
       const root = snapshot.val() || {};
       const products = new Map(defaultProducts.map((product) => [product.id, { ...product, status: "active" }]));
+      if (collections) {
+        try {
+          (await collections.listProducts()).forEach((product) => {
+            if (!product.deleted && product.id) products.set(product.id, product);
+          });
+        } catch (error) {
+          projectionError?.(error, "products");
+        }
+      }
       entries(root.products).forEach(([id, product]) => {
         if (product.deleted) products.delete(id);
         else products.set(id, { ...products.get(id), ...product, id });
@@ -484,7 +504,14 @@ function createCustomerApi({ auth, database, createNotification }) {
     if (action === "getCustomerOrder") {
       const orderId = String(payload.orderId || "");
       const liveSnapshot = await database.ref(`orders/${orderId}`).once("value");
-      const liveOrder = liveSnapshot.val();
+      let liveOrder = liveSnapshot.val();
+      if (!liveOrder && collections) {
+        try {
+          liveOrder = await collections.getOrder(orderId);
+        } catch (error) {
+          projectionError?.(error, "orders");
+        }
+      }
       if (liveOrder?.uid === user.uid) return { order: { id: orderId, ...liveOrder } };
       const archiveSnapshot = await database.ref(`orderArchive/${orderId}`).once("value");
       const archivedOrder = archiveSnapshot.val();

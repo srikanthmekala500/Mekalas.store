@@ -96,3 +96,22 @@ test("Appwrite transaction returning undefined leaves records unchanged", async 
   assert.deepEqual(result.snapshot.val(), { name: "Customer" });
   assert.deepEqual((await database.ref("users/customer-1/profile").once("value")).val(), { name: "Customer" });
 });
+
+test("committed product and order changes are delivered to projection sync", async () => {
+  const tablesDB = createTablesDB();
+  const committedPaths = [];
+  const database = createAppwriteDatabase(tablesDB, "db", "records", {
+    onCommit: async (paths) => committedPaths.push(...paths),
+  });
+
+  await database.ref().transaction((state) => ({
+    ...state,
+    products: { product1: { price: 12 } },
+    orders: { order1: { total: 24 } },
+  }));
+
+  assert.deepEqual(new Set(committedPaths), new Set([
+    "products/product1/price",
+    "orders/order1/total",
+  ]));
+});
